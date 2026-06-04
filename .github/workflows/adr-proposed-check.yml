@@ -1,0 +1,102 @@
+# ADR Proposed Status Notifier
+#
+# Scans docs/adrs/ for ADRs still in "Proposed" status and sends an email notification.
+# Runs weekdays at 08:00 UTC. Can also be triggered manually.
+#
+# Required repository secrets:
+#   SMTP_SERVER   - SMTP host (e.g. smtp.gmail.com)
+#   SMTP_PORT     - SMTP port (e.g. 587)
+#   SMTP_USERNAME - SMTP login username
+#   SMTP_PASSWORD - SMTP app password or credential
+
+name: ADR Proposed Status Check
+
+on:
+  schedule:
+    - cron: '0 8 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  check-proposed-adrs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan ADRs for Proposed status
+        id: scan
+        run: |
+          summary=""
+          details=""
+          count=0
+          for file in docs/adrs/ADR-*.md; do
+            filename=$(basename "$file")
+            if [ "$filename" = "ADR-000-template.md" ]; then
+              continue
+            fi
+
+            status_text=$(sed -n '/^## Status$/,/^## /{ /^## Status$/d; /^## /d; p; }' "$file" | head -5)
+
+            if echo "$status_text" | grep -qi "Proposed"; then
+              title=$(grep -m1 '^# ' "$file" | sed 's/^# //')
+              adr_number=$(echo "$filename" | grep -o 'ADR-[0-9]*')
+              short_title="${title#*: }"
+              status_line=$(echo "$status_text" | grep -i "Proposed" | sed 's/^[[:space:]]*//')
+
+              context=$(sed -n '/^## Context$/,/^## /{ /^## Context$/d; /^## /d; p; }' "$file" | sed '/^$/d' | head -20)
+              decision=$(sed -n '/^## Decision$/,/^## /{ /^## Decision$/d; /^## /d; p; }' "$file" | sed '/^$/d' | head -10)
+
+              context_html=$(echo "$context" | sed 's/$/<br>/')
+              decision_html=$(echo "$decision" | sed 's/$/<br>/')
+
+              summary="${summary}<li><strong>${adr_number}</strong> — ${short_title}</li>\n"
+              details="${details}<tr><td style=\"padding:16px 0 4px 0;\"><h3 style=\"margin:0;\">${title}</h3></td></tr>\n"
+              details="${details}<tr><td><strong>Status:</strong> ${status_line}</td></tr>\n"
+              details="${details}<tr><td><strong>Context:</strong><br>${context_html}</td></tr>\n"
+              details="${details}<tr><td><strong>Decision:</strong><br>${decision_html}</td></tr>\n"
+              details="${details}<tr><td><hr></td></tr>\n"
+
+              count=$((count + 1))
+            fi
+          done
+
+          if [ -z "$summary" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No ADRs in Proposed status."
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "count=${count}" >> "$GITHUB_OUTPUT"
+            {
+              echo "summary<<EOF"
+              echo -e "$summary"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+            {
+              echo "details<<EOF"
+              echo -e "$details"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+            echo "Found ${count} proposed ADR(s)."
+          fi
+
+      - name: Send email notification
+        if: steps.scan.outputs.found == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_SERVER }}
+          server_port: ${{ secrets.SMTP_PORT }}
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: '{{PROJECT_NAME}}: ${{ steps.scan.outputs.count }} ADR(s) pending decision'
+          to: '{{AUTHOR_EMAIL}}'
+          from: ${{ secrets.SMTP_USERNAME }}
+          html_body: |
+            <html><body style="font-family:sans-serif;margin:0;padding:24px;background:#f8fafc;">
+              <h1 style="font-size:18px;">{{PROJECT_NAME}} — ADR Review</h1>
+              <p><strong>${{ steps.scan.outputs.count }}</strong> ADR(s) in Proposed status:</p>
+              <ul>${{ steps.scan.outputs.summary }}</ul>
+              <table width="100%">${{ steps.scan.outputs.details }}</table>
+              <p style="color:#94a3b8;font-size:12px;margin-top:24px;">
+                Automated daily check from <code>adr-proposed-check</code> workflow
+              </p>
+            </body></html>
