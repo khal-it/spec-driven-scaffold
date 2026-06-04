@@ -1,0 +1,3 @@
+# OpenSpec specs/changes are generated planning artifacts, not shipped code.
+# Collapse them in GitHub diffs/PRs and exclude them from language statistics.
+openspec/** linguist-generated=true
