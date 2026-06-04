@@ -1,0 +1,9 @@
+schema: spec-driven
+
+context: |
+  {{PROJECT_NAME}}.
+  Tech stack: {{STACK}}
+  Domain rules: docs/domain-knowledge.md
+  Architecture decisions: docs/adrs/
+  Architecture: ARCHITECTURE.md
+  Coding conventions: AGENTS.md
