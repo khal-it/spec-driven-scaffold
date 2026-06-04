@@ -1,0 +1,35 @@
+minVersion = "8.25.0"
+
+[extend]
+useDefault = true
+
+# Generic database connection URL with credentials
+[[rules]]
+id = "generic-database-url"
+description = "Generic database connection URL with credentials"
+regex = '''(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://[^:]+:[^@]+@[a-zA-Z0-9][^\s"']+'''
+tags = ["database"]
+
+# SMTP credentials
+[[rules]]
+id = "smtp-password"
+description = "SMTP password or credential"
+regex = '''(?i)smtp_(?:password|pass|credential|secret)\s*=\s*[^\s"']{8,}'''
+tags = ["smtp", "email"]
+
+# Globally safe paths and placeholder tokens
+[[allowlists]]
+description = "Globally safe paths and placeholder tokens"
+paths = [
+  '''\.env\.example$''',
+  '''\.env\.test$''',
+  '''docs/.*\.md$''',
+  '''openspec/.*\.md$''',
+]
+regexTarget = "match"
+regexes = [
+  '''placeholder''',
+  '''change-me-to''',
+  '''localhost''',
+  '''test-.*-secret''',
+]
