@@ -1,0 +1,27 @@
+# Environment
+.env
+.env.local
+.env.production
+!.env.example
+!.env.test
+
+# Coverage
+coverage/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Build output (generic)
+dist/
+build/
