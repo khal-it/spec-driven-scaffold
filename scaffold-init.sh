@@ -36,13 +36,13 @@ find . -type f \
   -not -name '*.woff*' \
   -not -name 'scaffold-init.sh' \
   -print0 | while IFS= read -r -d '' file; do
-    perl -pi -e "
+    perl -pi -e '
       s/\Q{{PROJECT_NAME}}\E/$ENV{PROJECT_NAME}/g;
       s/\Q{{PROJECT_SLUG}}\E/$ENV{PROJECT_SLUG}/g;
       s/\Q{{PROJECT_DESCRIPTION}}\E/$ENV{PROJECT_DESCRIPTION}/g;
       s/\Q{{AUTHOR_EMAIL}}\E/$ENV{AUTHOR_EMAIL}/g;
       s/\Q{{STACK}}\E/$ENV{STACK}/g;
-    " "$file" 2>/dev/null || true
+    ' "$file" 2>/dev/null || true
 done
 
 echo "Renaming README.tpl.md -> README.md..."
